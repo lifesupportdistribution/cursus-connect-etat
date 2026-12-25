@@ -4,7 +4,7 @@
 //   node cloudflare/vigie.banc.mjs
 import w, { sonder, recevoirSignal, tableau, verifierEcheances, abonnement, epreuver } from "./vigie.js";
 // [lot 10] compte EXACT des scenarios : un scenario saute ne passe plus inapercu.
-const SCENARIOS_ATTENDUS = 60; // [module 2] +15 : abonnement en trois langues (4), parcours (11)
+const SCENARIOS_ATTENDUS = 61; // [module 2] +15 : abonnement en trois langues (4), parcours (11)
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 
@@ -327,6 +327,15 @@ await tick("2027-11-02T06:30:00Z"); assert.equal(pushs().filter((x) => /envois-a
 await tick("2027-11-02T07:30:00Z"); p = pushs().filter((x) => /envois-auto/.test(x.message));
 assert.equal(p.length, 1); assert.match(p[0].message, /« envois-auto » n'a pas tourne depuis 26 h 30 \(attendu : moins de 26 h\)/);
 ok("envois automatiques : rien a 25 h 30, alerte a 26 h 30"); raz();
+// 42 bis. [produit 1.690.0, C-194] les taches horaires : agendas, notes Moodle, fin de formation
+for (const nom of ["agendas", "lti", "fin-formation"]) {
+  await signal({ env: "production", type: "tache", nom, ok: true, detail: "" }, undefined, "2027-11-02T08:00:00Z"); raz();
+  await tick("2027-11-02T10:30:00Z"); assert.equal(pushs().filter((x) => x.message.includes(`« ${nom} »`)).length, 0); raz(); // 2 h 30 : normal
+  await tick("2027-11-02T11:30:00Z"); p = pushs().filter((x) => x.message.includes(`« ${nom} »`));
+  assert.equal(p.length, 1); assert.match(p[0].message, /n'a pas tourne depuis 3 h 30 \(attendu : moins de 3 h\)/);
+  db.prepare("DELETE FROM signaux WHERE nom = ?").run(nom); raz();
+}
+ok("taches horaires (agendas, Moodle, fin de formation) : rien a 2 h 30, alerte a 3 h 30"); raz();
 // 43. [module 2, S-2] l'abonnement dans la langue de la page : allemand de bout en bout
 db.prepare("DELETE FROM abonnes").run(); db.prepare("DELETE FROM envois").run(); db.prepare("DELETE FROM compteurs").run();
 reponses["https://prod/api/sante"] = OK; reponses["https://test/api/sante"] = OK;
