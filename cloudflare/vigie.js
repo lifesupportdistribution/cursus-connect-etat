@@ -104,7 +104,7 @@ const MESURES_JOURS = 7;
 // reels (05:00 UTC chaque jour, api/cron/envois.js) ; alerte au-dela de 26 h, comme purges.
 // [produit 1.690.0, audit C-194] les trois taches HORAIRES du produit : relecture des agendas (minute 20), reprise des
 // notes Moodle (minute 40), fin de formation (minute 5). Alerte apres trois passages manques.
-const TACHES = { purges: 26, sauvegardes: 20, "sauvegarde-hors-site": 192, "envois-auto": 26, agendas: 3, lti: 3, "fin-formation": 3 };
+const TACHES = { purges: 26, sauvegardes: 20, "sauvegarde-hors-site": 192, "envois-auto": 26, agendas: 3, lti: 3, "fin-formation": 17 }; // fin-formation ne se signale qu'a 8 h et 18 h (heure du centre) : 14 h de silence la nuit, c'est normal
 const RAPPEL_TACHE_MS = 6 * 60 * 60 * 1000;
 const ANTI_RAFALE_ANOMALIE_MS = 60 * 60 * 1000;
 

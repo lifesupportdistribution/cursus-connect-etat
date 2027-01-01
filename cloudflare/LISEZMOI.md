@@ -24,7 +24,7 @@ peut donc vivre dans ce dépôt public.
    produit ont donné signe de vie : `purges` depuis moins de 26 h, `sauvegardes`
    depuis moins de 20 h, `envois-auto` (envois automatiques réels du matin, produit
    1.605.0) depuis moins de 26 h, et les tâches horaires `agendas`, `lti` (notes Moodle) et
-   `fin-formation` depuis moins de 3 h (1.690.0). Une tâche n'est surveillée qu'après son premier signe
+   `fin-formation` depuis moins de 17 h (elle ne se signale qu'à 8 h et 18 h). Une tâche n'est surveillée qu'après son premier signe
    de vie.
 6. À 05:50 UTC, joue l'**épreuve d'environnement** du produit (`POST /api/epreuve`,
    lot 1.577.0) sur la production puis sur le test. Le produit y **exerce** chaque

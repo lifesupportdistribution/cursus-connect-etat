@@ -328,14 +328,19 @@ await tick("2027-11-02T07:30:00Z"); p = pushs().filter((x) => /envois-auto/.test
 assert.equal(p.length, 1); assert.match(p[0].message, /« envois-auto » n'a pas tourne depuis 26 h 30 \(attendu : moins de 26 h\)/);
 ok("envois automatiques : rien a 25 h 30, alerte a 26 h 30"); raz();
 // 42 bis. [produit 1.690.0, C-194] les taches horaires : agendas, notes Moodle, fin de formation
-for (const nom of ["agendas", "lti", "fin-formation"]) {
+for (const nom of ["agendas", "lti"]) {
   await signal({ env: "production", type: "tache", nom, ok: true, detail: "" }, undefined, "2027-11-02T08:00:00Z"); raz();
   await tick("2027-11-02T10:30:00Z"); assert.equal(pushs().filter((x) => x.message.includes(`« ${nom} »`)).length, 0); raz(); // 2 h 30 : normal
   await tick("2027-11-02T11:30:00Z"); p = pushs().filter((x) => x.message.includes(`« ${nom} »`));
   assert.equal(p.length, 1); assert.match(p[0].message, /n'a pas tourne depuis 3 h 30 \(attendu : moins de 3 h\)/);
   db.prepare("DELETE FROM signaux WHERE nom = ?").run(nom); raz();
 }
-ok("taches horaires (agendas, Moodle, fin de formation) : rien a 2 h 30, alerte a 3 h 30"); raz();
+// fin de formation : deux passages par jour qui agissent (8 h, 18 h) ; les 14 h de la nuit ne sont pas une panne
+await signal({ env: "production", type: "tache", nom: "fin-formation", ok: true, detail: "" }, undefined, "2027-11-02T17:05:00Z"); raz();
+await tick("2027-11-03T07:30:00Z"); assert.equal(pushs().filter((x) => x.message.includes("« fin-formation »")).length, 0); raz();
+await tick("2027-11-03T10:30:00Z"); p = pushs().filter((x) => x.message.includes("« fin-formation »"));
+assert.equal(p.length, 1); assert.match(p[0].message, /attendu : moins de 17 h/); db.prepare("DELETE FROM signaux WHERE nom = 'fin-formation'").run();
+ok("taches horaires (agendas, Moodle) : rien a 2 h 30, alerte a 3 h 30 ; fin de formation : rien apres une nuit, alerte au-dela de 17 h"); raz();
 // 43. [module 2, S-2] l'abonnement dans la langue de la page : allemand de bout en bout
 db.prepare("DELETE FROM abonnes").run(); db.prepare("DELETE FROM envois").run(); db.prepare("DELETE FROM compteurs").run();
 reponses["https://prod/api/sante"] = OK; reponses["https://test/api/sante"] = OK;
